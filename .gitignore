@@ -12,3 +12,5 @@ dist-deno
 dist-bundle
 *.mcpb
 oidc
+.prisma-composer/
+.alchemy/
