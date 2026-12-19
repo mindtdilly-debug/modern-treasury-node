@@ -21,6 +21,10 @@ if (pkgJson.bin) {
   }
 }
 
+// The built package ships CommonJS .js files (plus ESM via .mjs extensions),
+// so keep its package.json "type" independent of the repository root's.
+pkgJson.type = 'commonjs';
+
 delete pkgJson.devDependencies;
 delete pkgJson.scripts.prepack;
 delete pkgJson.scripts.prepublishOnly;

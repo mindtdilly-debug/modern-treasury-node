@@ -34,7 +34,14 @@ async function main() {
   }
 }
 
-if (require.main === module) {
+// When Prisma Compute (or `prisma dev`) boots this file as a deployed
+// service, it imports it rather than runs it as the process entry, and the
+// reserved port arrives as a COMPOSER_<SERVICE_ADDRESS>_PORT variable.
+const bootedAsDeployedService = Object.keys(globalThis.process?.env ?? {}).some((name) =>
+  /^COMPOSER_[A-Z0-9_]+_PORT$/.test(name),
+);
+
+if (require.main === module || bootedAsDeployedService) {
   main().catch((error) => {
     // Logger might not be initialized yet
     console.error('Fatal error in main()', error);

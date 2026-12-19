@@ -30,6 +30,16 @@ export type McpOptions = {
 export type McpCodeExecutionMode = 'local';
 
 export function parseCLIOptions(): CLIOptions {
+  // On Prisma Compute the platform reserves the service's port and boot sets
+  // PORT; the local `prisma dev` emulator exposes that same port as a
+  // COMPOSER_<SERVICE_ADDRESS>_PORT variable instead. Serving HTTP on the
+  // reserved port is what makes the server reachable there, so treat either
+  // as the reserved port. Without one, keep the local stdio defaults.
+  const composerPort = Object.entries(globalThis.process?.env ?? {}).find(([name]) =>
+    /^COMPOSER_[A-Z0-9_]+_PORT$/.test(name),
+  )?.[1];
+  const platformPort = readEnv('PORT') ?? composerPort;
+
   const opts = yargs(hideBin(process.argv))
     .option('code-allow-http-gets', {
       type: 'boolean',
@@ -85,7 +95,7 @@ export function parseCLIOptions(): CLIOptions {
     })
     .option('port', {
       type: 'number',
-      default: 3000,
+      default: platformPort !== undefined ? Number(platformPort) : 3000,
       description: 'Port to serve on if using http transport',
     })
     .option('socket', { type: 'string', description: 'Unix socket to serve on if using http transport' })
@@ -104,7 +114,7 @@ export function parseCLIOptions(): CLIOptions {
     .option('transport', {
       type: 'string',
       choices: ['stdio', 'http'],
-      default: 'stdio',
+      default: platformPort !== undefined ? 'http' : 'stdio',
       description: 'What transport to use; stdio for local servers or http for remote servers',
     })
     .env('MCP_SERVER')
